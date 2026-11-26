@@ -95,7 +95,7 @@ function draw(rows){
  const labels=rows.length<=7?rows:rows.filter((_,i)=>i===0||i===rows.length-1||i%Math.ceil(rows.length/5)===0);
  labels.forEach(r=>{const idx=rows.indexOf(r),x=pts[idx].x;svg.append(svgEl('text',{x,y:H-12,'text-anchor':'middle',fill:'#9aa7bd','font-size':10},r.date.slice(5)));});
 }
-$('add').onclick=async()=>{const date=$('date').value,n=Number($('amount').value);if(!date||!Number.isInteger(n)||n<=0){alert('请输入有效日期和正整数数量');return;}const rows=await all(),old=rows.find(r=>r.date===date);await put({date,count:(old?.count||0)+n});$('amount').value=1;await render();};
+$('add').onclick=async()=>{const date=$('date').value,n=Number($('amount').value);if(!date||!Number.isInteger(n)||n<=0){alert('请输入有效日期和正整数数量');return;}const rows=await all(),old=rows.find(r=>r.date===date);await put({date,count:(old?.count||0)+n});$('amount').value='';await render();};
 $('export').onclick=async()=>{const data={app:'shun-counter',version:1,exportedAt:new Date().toISOString(),records:await all()};const blob=new Blob([JSON.stringify(data,null,2)],{type:'application/json'});const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=`笋计数备份-${today()}.json`;a.click();URL.revokeObjectURL(a.href);};
 $('importBtn').onclick=()=>$('importFile').click();
 $('importFile').onchange=async e=>{const f=e.target.files[0];if(!f)return;try{const obj=JSON.parse(await f.text());if(!Array.isArray(obj.records)||!obj.records.every(r=>/^\d{4}-\d{2}-\d{2}$/.test(r.date)&&Number.isInteger(r.count)&&r.count>0))throw Error();if(!confirm('导入将合并备份记录；相同日期以备份中的数量覆盖。继续？'))return;for(const r of obj.records)await put(r);await render();alert('导入完成');}catch{alert('备份文件格式不正确');}finally{e.target.value='';}};
